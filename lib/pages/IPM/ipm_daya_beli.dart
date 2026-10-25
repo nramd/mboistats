@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:mboistats/components/bps_native_data_page.dart';
+import 'package:mboistats/components/generic_webview_page.dart';
 
 class DayaBeliPage extends StatelessWidget {
   const DayaBeliPage({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return const BpsNativeDataPage(
+    return const GenericWebViewPage(
       title: 'Pengeluaran Perkapita / Daya Beli',
-      varId: 586,
+      htmlAssetPath: 'assets/web/ipm_daya_beli.html',
     );
   }
 }

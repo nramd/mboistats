@@ -34,7 +34,6 @@ import 'package:mboistats/pages/kependudukan/kependudukan_lowokwaru.dart';
 import 'package:mboistats/pages/ekonomi/perekonomian_inflasi_bulanan.dart';
 import 'package:mboistats/pages/ekonomi/perekonomian_inflasi_tahunan.dart';
 import 'package:mboistats/pages/ekonomi/perekonomian_lpe.dart';
-import 'package:mboistats/pages/ekonomi/perekonomian_lpe_native.dart';
 import 'package:mboistats/pages/ekonomi/perekonomian_pdrb.dart';
 import 'package:mboistats/pages/kemiskinan/kemiskinan_garis.dart';
 import 'package:mboistats/pages/kemiskinan/kemiskinan_indeks_kedalaman.dart';
@@ -146,15 +145,18 @@ class RouteManager {
     //Kemiskinan
     '/kemiskinan': (context) => const KemiskinanPages(),
     '/TingkatKemiskinan': (context) => const TingkatKemiskinanPage(),
-    '/IndeksKedalamanKemiskinan': (context) => const IndeksKedalamanKemiskinanPage(),
-    '/IndeksKeparahanKemiskinan': (context) => const IndeksKeparahanKemiskinanPage(),
+    '/IndeksKedalamanKemiskinan': (context) =>
+        const IndeksKedalamanKemiskinanPage(),
+    '/IndeksKeparahanKemiskinan': (context) =>
+        const IndeksKeparahanKemiskinanPage(),
     '/GarisKemiskinan': (context) => const GarisKemiskinanPage(),
 
     //Ketenagakerjaan
     '/AKMenurutPendidikan': (context) => const AKPendidikanPage(),
     '/PartisipasiAngkatanKerja': (context) => const TPAKPage(),
     '/TingkatPengangguran': (context) => const TPTPage(),
-    '/PengangguranMenurutPendidikan': (context) => const PenganggurPendidikanPage(),
+    '/PengangguranMenurutPendidikan': (context) =>
+        const PenganggurPendidikanPage(),
 
     //Kesejahteraan
     '/GiniRasio': (context) => GiniRasioPage(),

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
+  <title>Dokumen PDF</title>
+  <style>
+    body { margin: 0; background: #525659; color: white; font-family: sans-serif; }
+    nav { position: sticky; top: 0; padding: 8px; background: #303438; display: flex; gap: 8px; align-items: center; justify-content: center; }
+    input { width: 55px; }
+    button, input { padding: 8px; }
+    canvas { display: block; width: 100%; height: auto; margin: 8px auto; background: white; }
+    #status { text-align: center; padding: 8px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <button id="previous" disabled aria-label="Halaman sebelumnya">‹</button>
+    <input id="page" type="number" min="1" value="1" disabled aria-label="Nomor halaman">
+    <span id="total"></span>
+    <button id="next" disabled aria-label="Halaman berikutnya">›</button>
+  </nav>
+  <div id="status">Memuat dokumen…</div>
+  <canvas id="canvas"></canvas>
+  <script>
+    // Derived from the upstream test viewer; all pages are reachable, one canvas at a time.
+    const statusEl = document.getElementById('status');
+    const input = document.getElementById('page');
+    const previous = document.getElementById('previous');
+    const next = document.getElementById('next');
+    const canvas = document.getElementById('canvas');
+    let pdf, pageNumber = 1, busy = false, firstReady = false;
+    function fail(error) {
+      statusEl.textContent = 'Gagal memuat PDF: ' + error.message;
+      ContentStatus.postMessage('error:' + statusEl.textContent);
+    }
+    async function renderPage(number) {
+      if (busy || !pdf || !Number.isInteger(number) || number < 1 || number > pdf.numPages) {
+        input.value = pageNumber;
+        return;
+      }
+      busy = true;
+      previous.disabled = next.disabled = input.disabled = true;
+      try {
+        const page = await pdf.getPage(number);
+        const viewport = page.getViewport({scale: 1.5});
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
+        pageNumber = number;
+        input.value = number;
+        page.cleanup();
+        statusEl.textContent = '';
+        if (!firstReady) {
+          firstReady = true;
+          ContentStatus.postMessage('ready');
+        }
+      } catch (error) { fail(error); }
+      finally {
+        busy = false;
+        previous.disabled = pageNumber <= 1;
+        next.disabled = pageNumber >= pdf.numPages;
+        input.disabled = false;
+      }
+    }
+    previous.onclick = () => renderPage(pageNumber - 1);
+    next.onclick = () => renderPage(pageNumber + 1);
+    input.onchange = () => renderPage(Number(input.value));
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onerror = () => fail(new Error('Pustaka PDF tidak dapat diunduh. Periksa koneksi.'));
+    script.onload = async () => {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdf = await pdfjsLib.getDocument('/document.pdf').promise;
+        input.max = pdf.numPages;
+        document.getElementById('total').textContent = '/ ' + pdf.numPages;
+        await renderPage(1);
+      } catch (error) { fail(error); }
+    };
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>

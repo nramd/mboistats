@@ -5,7 +5,6 @@ import 'package:mboistats/components/global_pdf_viewer.dart';
 import 'package:mboistats/theme.dart';
 import 'package:saf/saf.dart';
 import 'dart:convert';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:mboistats/services/logger_service.dart';
@@ -45,7 +44,10 @@ class _BeritaPageState extends State<BeritaPages> {
     super.initState();
     fetchDataBRS();
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 && !isLoading && hasMore) {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          !isLoading &&
+          hasMore) {
         fetchDataBRS();
       }
     });
@@ -88,21 +90,29 @@ class _BeritaPageState extends State<BeritaPages> {
 
       var query = Supabase.instance.client
           .from('contents')
-          .select(_selectedSector != 'semua' ? '*, contents_has_categories!inner(categories_id_category)' : '*')
+          .select(_selectedSector != 'semua'
+              ? '*, contents_has_categories!inner(categories_id_category)'
+              : '*')
           .or('content_type.eq.brs,action_type.eq.view_brs_pdf');
 
       const sectorToCategoryId = {
-        'perekonomian': 1, 'tenaga_kerja': 2, 'ipm': 3,
-        'kemiskinan': 4, 'kependudukan': 5, 'pertanian': 6, 'kesejahteraan': 7,
+        'perekonomian': 1,
+        'tenaga_kerja': 2,
+        'ipm': 3,
+        'kemiskinan': 4,
+        'kependudukan': 5,
+        'pertanian': 6,
+        'kesejahteraan': 7,
       };
 
-      if (_selectedSector != 'semua' && sectorToCategoryId.containsKey(_selectedSector)) {
-        query = query.eq('contents_has_categories.categories_id_category', sectorToCategoryId[_selectedSector]!);
+      if (_selectedSector != 'semua' &&
+          sectorToCategoryId.containsKey(_selectedSector)) {
+        query = query.eq('contents_has_categories.categories_id_category',
+            sectorToCategoryId[_selectedSector]!);
       }
 
-      final response = await query
-          .order('created_at', ascending: false)
-          .range(from, to);
+      final response =
+          await query.order('created_at', ascending: false).range(from, to);
 
       final list = List<Map<String, dynamic>>.from(response);
 
@@ -110,12 +120,12 @@ class _BeritaPageState extends State<BeritaPages> {
         setState(() {
           if (list.isNotEmpty) {
             dataBRS.addAll(list.map((item) => {
-              'id': item['id']?.toString(),
-              'title': item['title'] ?? item['item_name'],
-              'thumbnail': item['cover_url'],
-              'pdf': item['content_url'],
-              'created_at': item['created_at'],
-            }));
+                  'id': item['id']?.toString(),
+                  'title': item['title'] ?? item['item_name'],
+                  'thumbnail': item['cover_url'],
+                  'pdf': item['content_url'],
+                  'created_at': item['created_at'],
+                }));
             currentPage++;
           }
           if (list.length < 20) {
@@ -131,8 +141,10 @@ class _BeritaPageState extends State<BeritaPages> {
 
     // Fallback to BPS API if Supabase fails
     try {
-      final String apiUrl = "https://webapi.bps.go.id/v1/api/list/model/pressrelease/lang/ind/domain/3573/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
-      final response = await http.get(Uri.parse(apiUrl), headers: {'User-Agent': 'Mozilla/5.0'});
+      final String apiUrl =
+          "https://webapi.bps.go.id/v1/api/list/model/pressrelease/lang/ind/domain/3573/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
+      final response = await http
+          .get(Uri.parse(apiUrl), headers: {'User-Agent': 'Mozilla/5.0'});
 
       if (response.statusCode == 200) {
         final parsedResponse = json.decode(response.body);
@@ -178,7 +190,8 @@ class _BeritaPageState extends State<BeritaPages> {
           children: [
             // Custom header matching mockup: back arrow + title text
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 12.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 8.0, vertical: 12.0),
               child: Row(
                 children: [
                   IconButton(
@@ -217,7 +230,9 @@ class _BeritaPageState extends State<BeritaPages> {
                           sector['label']!,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                             color: isSelected
                                 ? Colors.white
                                 : (isDark ? Colors.white70 : dark1),
@@ -225,7 +240,8 @@ class _BeritaPageState extends State<BeritaPages> {
                         ),
                         selected: isSelected,
                         selectedColor: blueNormal,
-                        backgroundColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                        backgroundColor:
+                            isDark ? const Color(0xFF2A2A2A) : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                           side: BorderSide(
@@ -262,25 +278,31 @@ class _BeritaPageState extends State<BeritaPages> {
                         )
                       : GridView.builder(
                           controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
                             crossAxisSpacing: 14,
                             mainAxisSpacing: 20,
                             childAspectRatio: 0.58,
                           ),
-                          itemCount: displayList.length + (hasMore && _selectedSector == 'semua' ? 1 : 0),
+                          itemCount: displayList.length +
+                              (hasMore && _selectedSector == 'semua' ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == displayList.length) {
-                              return const Center(child: CircularProgressIndicator());
+                              return const Center(
+                                  child: CircularProgressIndicator());
                             }
                             final item = displayList[index];
                             final title = (item["title"] ?? '').toString();
-                            final thumbnail = (item['thumbnail'] ?? '').toString();
+                            final thumbnail =
+                                (item['thumbnail'] ?? '').toString();
                             final pdfUrl = (item["pdf"] ?? '').toString();
 
                             return InkWell(
-                              onTap: () => showDownloadDialog(context, pdfUrl, index),
+                              onTap: () =>
+                                  showDownloadDialog(context, pdfUrl, index),
                               borderRadius: BorderRadius.circular(12),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,17 +311,23 @@ class _BeritaPageState extends State<BeritaPages> {
                                     child: Container(
                                       width: double.infinity,
                                       decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE8E8E8),
+                                        color: isDark
+                                            ? const Color(0xFF2A2A2A)
+                                            : const Color(0xFFE8E8E8),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       clipBehavior: Clip.hardEdge,
                                       child: thumbnail.isNotEmpty
                                           ? Image.network(
                                               thumbnail,
-                                              headers: const {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
+                                              headers: const {
+                                                'User-Agent':
+                                                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+                                              },
                                               width: double.infinity,
                                               fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) =>
+                                              errorBuilder: (context, error,
+                                                      stackTrace) =>
                                                   Center(
                                                 child: Icon(
                                                   Icons.newspaper,
@@ -357,8 +385,14 @@ class _BeritaPageState extends State<BeritaPages> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        dataBRS[index]["abstract"] != null && (dataBRS[index]["abstract"] as String).isNotEmpty
-                            ? (parse(HtmlUnescape().convert(dataBRS[index]["abstract"])).body?.text ?? '')
+                        dataBRS[index]["abstract"] != null &&
+                                (dataBRS[index]["abstract"] as String)
+                                    .isNotEmpty
+                            ? (parse(HtmlUnescape()
+                                        .convert(dataBRS[index]["abstract"]))
+                                    .body
+                                    ?.text ??
+                                '')
                             : (dataBRS[index]["title"] ?? ''),
                         style: TextStyle(fontSize: 13, color: dark1),
                         textAlign: TextAlign.justify,
@@ -367,18 +401,15 @@ class _BeritaPageState extends State<BeritaPages> {
                       if (dataBRS[index]["size"] != null)
                         Text(
                           "Ukuran Berkas: ${(dataBRS[index]["size"] as String).replaceAll('.', ',')}",
-                          style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey
-                          ),
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
-                      if (dataBRS[index]["rl_date"] != null || dataBRS[index]["created_at"] != null)
+                      if (dataBRS[index]["rl_date"] != null ||
+                          dataBRS[index]["created_at"] != null)
                         Text(
                           "Tanggal Rilis: ${dataBRS[index]["rl_date"] ?? dataBRS[index]["created_at"]?.toString().split('T')[0] ?? ''}",
-                          style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey
-                          ),
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                     ],
                   ),
@@ -425,7 +456,8 @@ class _BeritaPageState extends State<BeritaPages> {
                       coverUrl: dataBRS[index]["thumbnail"],
                       contentUrl: pdfUrl,
                     );
-                    openPdfDirectly(context, pdfUrl, fileName, contentId: contentId);
+                    openPdfDirectly(context, pdfUrl, fileName,
+                        contentId: contentId);
                   },
                   child: const Text("Buka PDF"),
                 ),
@@ -444,7 +476,8 @@ class _BeritaPageState extends State<BeritaPages> {
     String? contentId,
     String? coverUrl,
   }) async {
-    final item = dataBRS.firstWhere((x) => x['pdf'] == pdfUrl, orElse: () => {});
+    final item =
+        dataBRS.firstWhere((x) => x['pdf'] == pdfUrl, orElse: () => {});
     final resolvedCover = coverUrl ?? item['thumbnail'] as String?;
     final resolvedId = contentId ?? item['id'] as String?;
 
@@ -459,7 +492,8 @@ class _BeritaPageState extends State<BeritaPages> {
     );
   }
 
-  void openPdfDirectly(BuildContext context, String pdfUrl, String title, {String? contentId}) {
+  void openPdfDirectly(BuildContext context, String pdfUrl, String title,
+      {String? contentId}) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -481,11 +515,6 @@ class PDFViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('PDF Viewer'),
-      ),
-      body: SfPdfViewer.network(pdfUrl),
-    );
+    return GlobalPDFViewer(pdfUrl: pdfUrl);
   }
 }

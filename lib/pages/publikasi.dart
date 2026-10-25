@@ -4,7 +4,6 @@ import 'package:mboistats/theme.dart';
 import 'package:mboistats/components/global_pdf_viewer.dart';
 import 'package:saf/saf.dart';
 import 'dart:convert';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:mboistats/services/logger_service.dart';
@@ -30,7 +29,10 @@ class _PublikasiPageState extends State<PublikasiPage> {
     super.initState();
     fetchDataPublikasi();
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 && !isLoading && hasMore) {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          !isLoading &&
+          hasMore) {
         fetchDataPublikasi();
       }
     });
@@ -47,13 +49,15 @@ class _PublikasiPageState extends State<PublikasiPage> {
       isLoading = true;
     });
 
-    final String apiUrl = "https://webapi.bps.go.id/v1/api/list/domain/3573/model/publication/lang/ind/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
+    final String apiUrl =
+        "https://webapi.bps.go.id/v1/api/list/domain/3573/model/publication/lang/ind/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
 
     final response = await http.get(Uri.parse(apiUrl));
 
     if (response.statusCode == 200) {
       final parsedResponse = json.decode(response.body);
-      final publikasi = List<Map<String, dynamic>>.from(parsedResponse["data"][1]);
+      final publikasi =
+          List<Map<String, dynamic>>.from(parsedResponse["data"][1]);
 
       setState(() {
         if (publikasi.isNotEmpty) {
@@ -100,7 +104,8 @@ class _PublikasiPageState extends State<PublikasiPage> {
           }
 
           return InkWell(
-            onTap: () => showDownloadDialog(context, dataPublikasi[index]["pdf"], index),
+            onTap: () =>
+                showDownloadDialog(context, dataPublikasi[index]["pdf"], index),
             child: Container(
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
@@ -123,7 +128,8 @@ class _PublikasiPageState extends State<PublikasiPage> {
                       dataPublikasi[index]['cover'],
                       width: double.infinity,
                       fit: BoxFit.fill,
-                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.image_not_supported),
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.image_not_supported),
                     ),
                   ),
                   Padding(
@@ -165,43 +171,46 @@ class _PublikasiPageState extends State<PublikasiPage> {
             textAlign: TextAlign.center,
             style: bold16.copyWith(color: dark1),
           ),
-            content: SingleChildScrollView(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+          content: SingleChildScrollView(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dataPublikasi[index]["abstract"] != null &&
+                                (dataPublikasi[index]["abstract"] as String)
+                                    .isNotEmpty
+                            ? (parse(HtmlUnescape().convert(
+                                        dataPublikasi[index]["abstract"]))
+                                    .body
+                                    ?.text ??
+                                '')
+                            : (dataPublikasi[index]["title"] ?? ''),
+                        style: TextStyle(fontSize: 13, color: dark1),
+                        textAlign: TextAlign.justify,
+                      ),
+                      const SizedBox(height: 8),
+                      if (dataPublikasi[index]["size"] != null)
                         Text(
-                          dataPublikasi[index]["abstract"] != null && (dataPublikasi[index]["abstract"] as String).isNotEmpty
-                              ? (parse(HtmlUnescape().convert(dataPublikasi[index]["abstract"])).body?.text ?? '')
-                              : (dataPublikasi[index]["title"] ?? ''),
-                          style: TextStyle(fontSize: 13, color: dark1),
-                          textAlign: TextAlign.justify,
+                          "Ukuran Berkas: ${(dataPublikasi[index]["size"] as String).replaceAll('.', ',')}",
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
-                        const SizedBox(height: 8),
-                        if (dataPublikasi[index]["size"] != null)
-                          Text(
-                            "Ukuran Berkas: ${(dataPublikasi[index]["size"] as String).replaceAll('.', ',')}",
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey
-                            ),
-                          ),
-                        if (dataPublikasi[index]["rl_date"] != null || dataPublikasi[index]["created_at"] != null)
-                          Text(
-                            "Tanggal Rilis: ${dataPublikasi[index]["rl_date"] ?? dataPublikasi[index]["created_at"]?.toString().split('T')[0] ?? ''}",
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey
-                            ),
-                          ),
-                      ],
-                    ),
+                      if (dataPublikasi[index]["rl_date"] != null ||
+                          dataPublikasi[index]["created_at"] != null)
+                        Text(
+                          "Tanggal Rilis: ${dataPublikasi[index]["rl_date"] ?? dataPublikasi[index]["created_at"]?.toString().split('T')[0] ?? ''}",
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
           actions: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -215,7 +224,8 @@ class _PublikasiPageState extends State<PublikasiPage> {
                   onPressed: () async {
                     Navigator.pop(context);
                     String fileName = dataPublikasi[index]["title"];
-                    await downloadAndShowConfirmation(context, pdfUrl, fileName);
+                    await downloadAndShowConfirmation(
+                        context, pdfUrl, fileName);
                   },
                   child: const Text("Unduh"),
                 ),
@@ -244,8 +254,10 @@ class _PublikasiPageState extends State<PublikasiPage> {
     );
   }
 
-  Future<void> downloadAndShowConfirmation(BuildContext context, String pdfUrl, String fileName) async {
-    final item = dataPublikasi.firstWhere((x) => x['pdf'] == pdfUrl, orElse: () => {});
+  Future<void> downloadAndShowConfirmation(
+      BuildContext context, String pdfUrl, String fileName) async {
+    final item =
+        dataPublikasi.firstWhere((x) => x['pdf'] == pdfUrl, orElse: () => {});
     final coverUrl = item['cover'] as String?;
 
     await DownloadHelper.downloadDocument(
@@ -274,13 +286,6 @@ class PDFViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('PDF Viewer'),
-      ),
-      body: SfPdfViewer.network(
-        pdfUrl,
-      ),
-    );
+    return GlobalPDFViewer(pdfUrl: pdfUrl);
   }
 }

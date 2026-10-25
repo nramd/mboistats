@@ -1,3 +1,4 @@
+import 'package:mboistats/components/webview_content.dart';
 import 'package:flutter/material.dart';
 import 'package:mboistats/theme.dart';
 import 'package:mboistats/utils/download_helper.dart';
@@ -5,7 +6,7 @@ import 'package:mboistats/utils/download_helper.dart';
 class GlobalImageViewer extends StatefulWidget {
   final String imageUrl;
   final String title;
-  
+
   const GlobalImageViewer({
     Key? key,
     required this.imageUrl,
@@ -45,7 +46,8 @@ class _GlobalImageViewerState extends State<GlobalImageViewer> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: Text(widget.title, style: pjsBold16.copyWith(color: Colors.white)),
+        title:
+            Text(widget.title, style: pjsBold16.copyWith(color: Colors.white)),
         backgroundColor: Colors.black,
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
@@ -71,34 +73,7 @@ class _GlobalImageViewerState extends State<GlobalImageViewer> {
             ),
         ],
       ),
-      body: Center(
-        child: InteractiveViewer(
-          panEnabled: true,
-          boundaryMargin: const EdgeInsets.all(20),
-          minScale: 0.5,
-          maxScale: 4,
-          child: Image.network(
-            widget.imageUrl,
-            fit: BoxFit.contain,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return Center(
-                child: CircularProgressIndicator(
-                  value: loadingProgress.expectedTotalBytes != null
-                      ? loadingProgress.cumulativeBytesLoaded /
-                          loadingProgress.expectedTotalBytes!
-                      : null,
-                ),
-              );
-            },
-            errorBuilder: (context, error, stackTrace) {
-              return Center(
-                child: Text('Gagal memuat gambar', style: pjsMedium12.copyWith(color: Colors.white)),
-              );
-            },
-          ),
-        ),
-      ),
+      body: WebViewContent.image(url: widget.imageUrl),
     );
   }
 }

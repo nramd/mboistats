@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mboistats/main.dart';
 import 'package:webview_flutter_plus/webview_flutter_plus.dart';
@@ -17,13 +18,15 @@ class GenericWebViewPage extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  _GenericWebViewPageState createState() => _GenericWebViewPageState();
+  State<GenericWebViewPage> createState() => _GenericWebViewPageState();
 }
 
 class _GenericWebViewPageState extends State<GenericWebViewPage> {
   WebViewControllerPlus? controller;
   bool isLoading = true;
   bool isError = false;
+  final Stopwatch _clock = Stopwatch();
+  Timer? _timeout;
 
   @override
   void initState() {
@@ -35,6 +38,22 @@ class _GenericWebViewPageState extends State<GenericWebViewPage> {
 
   void _initializeWebView() {
     if (!mounted) return;
+    _timeout?.cancel();
+    _clock
+      ..reset()
+      ..start();
+    setState(() {
+      isLoading = true;
+      isError = false;
+    });
+    _timeout = Timer(const Duration(seconds: 60), () {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isError = true;
+        });
+      }
+    });
 
     try {
       controller = WebViewControllerPlus()
@@ -43,16 +62,26 @@ class _GenericWebViewPageState extends State<GenericWebViewPage> {
         ..setNavigationDelegate(
           NavigationDelegate(
             onPageStarted: (String url) {
+              debugPrint(
+                  '[WEBVIEW-REFERENCE] ${widget.title} page_started_ms=${_clock.elapsedMilliseconds}');
               if (mounted) setState(() => isLoading = true);
             },
             onPageFinished: (String url) {
+              _timeout?.cancel();
+              // This is a page-load callback, not proof that chart animation ended.
+              debugPrint(
+                  '[WEBVIEW-REFERENCE] ${widget.title} page_finished_ms=${_clock.elapsedMilliseconds}');
               if (mounted) setState(() => isLoading = false);
             },
             onWebResourceError: (WebResourceError error) {
-              if (mounted) setState(() {
-                isLoading = false;
-                isError = true;
-              });
+              if (error.isForMainFrame != true) return;
+              _timeout?.cancel();
+              if (mounted) {
+                setState(() {
+                  isLoading = false;
+                  isError = true;
+                });
+              }
             },
           ),
         );
@@ -63,17 +92,28 @@ class _GenericWebViewPageState extends State<GenericWebViewPage> {
         if (serverPort == null) {
           throw Exception("LocalServer not running.");
         }
-        controller!.loadFlutterAssetWithServer(widget.htmlAssetPath!, serverPort);
+        controller!
+            .loadFlutterAssetWithServer(widget.htmlAssetPath!, serverPort);
       }
 
       setState(() {});
     } catch (e) {
+      _timeout?.cancel();
       debugPrint("Failed to initialize WebView: $e");
-      if (mounted) setState(() {
-        isLoading = false;
-        isError = true;
-      });
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isError = true;
+        });
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    _clock.stop();
+    super.dispose();
   }
 
   @override
@@ -97,7 +137,6 @@ class _GenericWebViewPageState extends State<GenericWebViewPage> {
                 ),
               ),
             ),
-          
           _buildBody(),
         ],
       ),
@@ -106,22 +145,29 @@ class _GenericWebViewPageState extends State<GenericWebViewPage> {
 
   Widget _buildBody() {
     if (isError) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(20.0),
-          child: Text(
-            'Gagal memuat halaman.\nPeriksa koneksi internet Anda.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              'Gagal memuat halaman.\nPeriksa koneksi internet Anda.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.black54),
+            ),
+            ElevatedButton(
+                onPressed: _initializeWebView, child: const Text('Coba Lagi'))
+          ]),
         ),
       );
     }
 
-    if (controller == null || isLoading) {
+    if (controller == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return WebViewWidget(controller: controller!);
+    return Stack(children: [
+      WebViewWidget(controller: controller!),
+      if (isLoading) const Center(child: CircularProgressIndicator()),
+    ]);
   }
 }

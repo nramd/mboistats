@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:mboistats/components/bps_native_data_page.dart';
+import 'package:mboistats/components/generic_webview_page.dart';
 
 class RataRataLamaSekolahPage extends StatelessWidget {
   const RataRataLamaSekolahPage({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return const BpsNativeDataPage(
+    return const GenericWebViewPage(
       title: 'Rata-Rata Lama Sekolah',
-      varId: 585,
+      htmlAssetPath: 'assets/web/ipm_rls.html',
     );
   }
 }

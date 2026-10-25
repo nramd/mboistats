@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import 'package:mboistats/components/webview_content.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:fluttertoast/fluttertoast.dart';
@@ -9,9 +9,7 @@ import 'package:mboistats/theme.dart';
 import 'package:mboistats/services/logger_service.dart';
 import 'package:mboistats/utils/download_helper.dart';
 
-/// Native Flutter PDF Viewer (Varian B)
-/// Menggunakan Syncfusion C++ PDFium Canvas Engine & Local Disk Caching
-/// untuk performa rendering native tanpa Chromium engine.
+/// WebView/PDF.js presentation with the existing download UI and disk cache.
 class GlobalPDFViewer extends StatefulWidget {
   final String pdfUrl;
   final String title;
@@ -64,7 +62,8 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
       final response = await http.get(
         Uri.parse(widget.pdfUrl),
         headers: const {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'application/pdf,*/*',
         },
       ).timeout(const Duration(seconds: 25));
@@ -80,7 +79,8 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
       } else {
         if (mounted) {
           setState(() {
-            _errorMessage = 'Gagal memuat dokumen (HTTP ${response.statusCode})';
+            _errorMessage =
+                'Gagal memuat dokumen (HTTP ${response.statusCode})';
             _isLoading = false;
           });
         }
@@ -167,23 +167,15 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
               ),
             )
           : _pdfBytes != null
-              ? SfPdfViewer.memory(
-                  _pdfBytes!,
-                  onDocumentLoadFailed: (PdfDocumentLoadFailedDetails details) {
-                    if (mounted) {
-                      setState(() {
-                        _errorMessage = details.description;
-                      });
-                    }
-                  },
-                )
+              ? WebViewContent.pdf(bytes: _pdfBytes!)
               : Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24.0),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                        const Icon(Icons.error_outline,
+                            size: 48, color: Colors.red),
                         const SizedBox(height: 12),
                         Text(
                           _errorMessage ?? 'Dokumen tidak dapat dimuat.',
