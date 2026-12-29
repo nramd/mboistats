@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:mboistats/components/bps_cover_image.dart';
 import 'package:mboistats/components/footer.dart';
+import 'package:mboistats/services/bps_api_service.dart';
 import 'package:mboistats/services/logger_service.dart';
 import 'package:mboistats/services/youtube_service.dart';
 import 'package:mboistats/utils/download_helper.dart';
@@ -40,13 +40,37 @@ class _DataPageState extends State<DataPage> {
   String _searchQuery = '';
 
   final List<Map<String, String>> _categories = const [
-    {'title': 'Tenaga Kerja', 'icon': 'assets_v2/icons/tenaga_kerja.png', 'route': '/ketenagakerjaan'},
+    {
+      'title': 'Tenaga Kerja',
+      'icon': 'assets_v2/icons/tenaga_kerja.png',
+      'route': '/ketenagakerjaan'
+    },
     {'title': 'IPM', 'icon': 'assets_v2/icons/IPM.png', 'route': '/ipm'},
-    {'title': 'Perekonomian', 'icon': 'assets_v2/icons/perekonomian.png', 'route': '/ekonomi'},
-    {'title': 'Kemiskinan', 'icon': 'assets_v2/icons/kemiskinan.png', 'route': '/kemiskinan'},
-    {'title': 'Kependudukan', 'icon': 'assets_v2/icons/kependudukan.png', 'route': '/kependudukan'},
-    {'title': 'Pertanian', 'icon': 'assets_v2/icons/pertanian.png', 'route': '/pertanian'},
-    {'title': 'Kesejahteraan', 'icon': 'assets_v2/icons/kesejahteraan.png', 'route': '/kesejahteraan'},
+    {
+      'title': 'Perekonomian',
+      'icon': 'assets_v2/icons/perekonomian.png',
+      'route': '/ekonomi'
+    },
+    {
+      'title': 'Kemiskinan',
+      'icon': 'assets_v2/icons/kemiskinan.png',
+      'route': '/kemiskinan'
+    },
+    {
+      'title': 'Kependudukan',
+      'icon': 'assets_v2/icons/kependudukan.png',
+      'route': '/kependudukan'
+    },
+    {
+      'title': 'Pertanian',
+      'icon': 'assets_v2/icons/pertanian.png',
+      'route': '/pertanian'
+    },
+    {
+      'title': 'Kesejahteraan',
+      'icon': 'assets_v2/icons/kesejahteraan.png',
+      'route': '/kesejahteraan'
+    },
   ];
 
   @override
@@ -77,8 +101,10 @@ class _DataPageState extends State<DataPage> {
   }
 
   int _compareByNewest(Map<String, dynamic> a, Map<String, dynamic> b) {
-    final dateA = (a['created_at'] ?? a['rl_date'] ?? a['date'] ?? '').toString();
-    final dateB = (b['created_at'] ?? b['rl_date'] ?? b['date'] ?? '').toString();
+    final dateA =
+        (a['created_at'] ?? a['rl_date'] ?? a['date'] ?? '').toString();
+    final dateB =
+        (b['created_at'] ?? b['rl_date'] ?? b['date'] ?? '').toString();
     final comp = dateB.compareTo(dateA);
     if (comp != 0) return comp;
 
@@ -122,7 +148,8 @@ class _DataPageState extends State<DataPage> {
           .order('created_at', ascending: false)
           .limit(60);
 
-      final List<Map<String, dynamic>> allMatches = List<Map<String, dynamic>>.from(response);
+      final List<Map<String, dynamic>> allMatches =
+          List<Map<String, dynamic>>.from(response);
       allMatches.sort(_compareByNewest);
 
       final brsList = <Map<String, dynamic>>[];
@@ -158,147 +185,84 @@ class _DataPageState extends State<DataPage> {
     }
   }
 
-  Future<void> _fetchBrsData() async {
+  Future<List<Map<String, dynamic>>> _fetchSectionItems({
+    required String bpsModel,
+    required String supabaseFilter,
+  }) async {
+    // 1. Prioritaskan BPS WebAPI live agar cover_url & content_url selalu memakai token terbaru (HTTP 200)
+    try {
+      final liveList = await BpsApiService.fetchLiveContentList(
+        model: bpsModel,
+        page: 1,
+      );
+      if (liveList.isNotEmpty) {
+        liveList.sort(_compareByNewest);
+        return liveList;
+      }
+    } catch (_) {}
+
+    // 2. Fallback ke Supabase contents jika BPS API offline/timeout
     try {
       final response = await Supabase.instance.client
           .from('contents')
           .select()
-          .or('content_type.eq.brs,action_type.eq.view_brs_pdf')
+          .or(supabaseFilter)
           .order('created_at', ascending: false)
           .limit(30)
           .timeout(const Duration(seconds: 4));
 
       final list = List<Map<String, dynamic>>.from(response);
       list.sort(_compareByNewest);
-
-      if (list.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _brsItems = list;
-            _loadingBrs = false;
-          });
-        }
-        return;
-      }
-    } catch (_) {}
-
-    // Fallback BPS API
-    try {
-      final response = await http.get(
-        Uri.parse('https://webapi.bps.go.id/v1/api/list/model/pressrelease/lang/ind/domain/3573/page/1/key/9db89e91c3c142df678e65a78c4e547f'),
-        headers: {'User-Agent': 'Mozilla/5.0'},
-      ).timeout(const Duration(seconds: 5));
-      if (response.statusCode == 200) {
-        final parsed = json.decode(response.body);
-        final list = List<Map<String, dynamic>>.from(parsed['data'][1]);
-        list.sort(_compareByNewest);
-        if (mounted) {
-          setState(() {
-            _brsItems = list;
-            _loadingBrs = false;
-          });
-        }
-      }
+      return list;
     } catch (_) {
-      if (mounted) setState(() => _loadingBrs = false);
+      return [];
+    }
+  }
+
+  Future<void> _fetchBrsData() async {
+    final list = await _fetchSectionItems(
+      bpsModel: 'pressrelease',
+      supabaseFilter: 'content_type.eq.brs,action_type.eq.view_brs_pdf',
+    );
+    if (mounted) {
+      setState(() {
+        _brsItems = list;
+        _loadingBrs = false;
+      });
     }
   }
 
   Future<void> _fetchInfografisData() async {
-    try {
-      final response = await Supabase.instance.client
-          .from('contents')
-          .select()
-          .or('content_type.eq.infografis,action_type.eq.download_file')
-          .order('created_at', ascending: false)
-          .limit(30)
-          .timeout(const Duration(seconds: 4));
-
-      final list = List<Map<String, dynamic>>.from(response);
-      list.sort(_compareByNewest);
-
-      if (list.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _infografisItems = list;
-            _loadingInfografis = false;
-          });
-        }
-        return;
-      }
-    } catch (_) {}
-
-    // Fallback BPS API
-    try {
-      final response = await http.get(
-        Uri.parse('https://webapi.bps.go.id/v1/api/list/domain/3573/model/infographic/lang/ind/domain/3573/page/1/key/9db89e91c3c142df678e65a78c4e547f'),
-        headers: {'User-Agent': 'Mozilla/5.0'},
-      ).timeout(const Duration(seconds: 5));
-      if (response.statusCode == 200) {
-        final parsed = json.decode(response.body);
-        final list = List<Map<String, dynamic>>.from(parsed['data'][1]);
-        list.sort(_compareByNewest);
-        if (mounted) {
-          setState(() {
-            _infografisItems = list;
-            _loadingInfografis = false;
-          });
-        }
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loadingInfografis = false);
+    final list = await _fetchSectionItems(
+      bpsModel: 'infographic',
+      supabaseFilter: 'content_type.eq.infografis,action_type.eq.download_file',
+    );
+    if (mounted) {
+      setState(() {
+        _infografisItems = list;
+        _loadingInfografis = false;
+      });
     }
   }
 
   Future<void> _fetchPublikasiData() async {
-    try {
-      final response = await Supabase.instance.client
-          .from('contents')
-          .select()
-          .or('content_type.eq.publikasi,action_type.eq.view_publikasi_pdf')
-          .order('created_at', ascending: false)
-          .limit(30)
-          .timeout(const Duration(seconds: 4));
-
-      final list = List<Map<String, dynamic>>.from(response);
-      list.sort(_compareByNewest);
-
-      if (list.isNotEmpty) {
-        if (mounted) {
-          setState(() {
-            _publikasiItems = list;
-            _loadingPublikasi = false;
-          });
-        }
-        return;
-      }
-    } catch (_) {}
-
-    // Fallback BPS API
-    try {
-      final response = await http.get(
-        Uri.parse('https://webapi.bps.go.id/v1/api/list/domain/3573/model/publication/lang/ind/page/1/key/9db89e91c3c142df678e65a78c4e547f'),
-        headers: {'User-Agent': 'Mozilla/5.0'},
-      ).timeout(const Duration(seconds: 5));
-      if (response.statusCode == 200) {
-        final parsed = json.decode(response.body);
-        final list = List<Map<String, dynamic>>.from(parsed['data'][1]);
-        list.sort(_compareByNewest);
-        if (mounted) {
-          setState(() {
-            _publikasiItems = list;
-            _loadingPublikasi = false;
-          });
-        }
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loadingPublikasi = false);
+    final list = await _fetchSectionItems(
+      bpsModel: 'publication',
+      supabaseFilter:
+          'content_type.eq.publikasi,action_type.eq.view_publikasi_pdf',
+    );
+    if (mounted) {
+      setState(() {
+        _publikasiItems = list;
+        _loadingPublikasi = false;
+      });
     }
   }
 
   Future<void> _fetchYoutubeData() async {
     try {
-      final items = await YouTubeService.getRecentStreams(limit: 3).timeout(const Duration(seconds: 4));
+      final items = await YouTubeService.getRecentStreams(limit: 3)
+          .timeout(const Duration(seconds: 4));
       if (mounted) {
         setState(() {
           _youtubeItems = items;
@@ -317,13 +281,15 @@ class _DataPageState extends State<DataPage> {
   }
 
   List<Map<String, dynamic>> get _filteredInfografisItems {
-    final source = _searchQuery.isNotEmpty ? _searchInfografisResults : _infografisItems;
+    final source =
+        _searchQuery.isNotEmpty ? _searchInfografisResults : _infografisItems;
     if (_searchQuery.isEmpty) return source.take(5).toList();
     return source;
   }
 
   List<Map<String, dynamic>> get _filteredPublikasiItems {
-    final source = _searchQuery.isNotEmpty ? _searchPublikasiResults : _publikasiItems;
+    final source =
+        _searchQuery.isNotEmpty ? _searchPublikasiResults : _publikasiItems;
     if (_searchQuery.isEmpty) return source.take(5).toList();
     return source;
   }
@@ -343,7 +309,8 @@ class _DataPageState extends State<DataPage> {
               // Top Header Text & Search Bar
               Text(
                 'Mau cari data apa?',
-                style: pjsBold20.copyWith(color: isDark ? Colors.white : blueDark),
+                style:
+                    pjsBold20.copyWith(color: isDark ? Colors.white : blueDark),
               ),
               const SizedBox(height: 12),
               Container(
@@ -365,7 +332,8 @@ class _DataPageState extends State<DataPage> {
                     GestureDetector(
                       onTap: () {
                         if (_searchController.text.trim().isNotEmpty) {
-                          Navigator.pushNamed(context, '/search', arguments: _searchController.text.trim());
+                          Navigator.pushNamed(context, '/search',
+                              arguments: _searchController.text.trim());
                         }
                       },
                       child: Image.asset(
@@ -378,7 +346,8 @@ class _DataPageState extends State<DataPage> {
                     Expanded(
                       child: TextField(
                         controller: _searchController,
-                        style: pjsRegular14.copyWith(color: isDark ? Colors.white : dark1),
+                        style: pjsRegular14.copyWith(
+                            color: isDark ? Colors.white : dark1),
                         decoration: InputDecoration(
                           hintText: 'Cari BRS, Publikasi, Infografis...',
                           hintStyle: pjsRegular14.copyWith(color: dark3),
@@ -386,7 +355,8 @@ class _DataPageState extends State<DataPage> {
                         ),
                         onSubmitted: (query) {
                           if (query.trim().isNotEmpty) {
-                            Navigator.pushNamed(context, '/search', arguments: query.trim());
+                            Navigator.pushNamed(context, '/search',
+                                arguments: query.trim());
                           }
                         },
                       ),
@@ -414,7 +384,8 @@ class _DataPageState extends State<DataPage> {
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 4.0),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16.0, horizontal: 4.0),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -436,7 +407,8 @@ class _DataPageState extends State<DataPage> {
                       child: Row(
                         children: _categories.map((cat) {
                           return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4.0),
                             child: _buildCategoryGridTile(context, cat, isDark),
                           );
                         }).toList(),
@@ -449,10 +421,14 @@ class _DataPageState extends State<DataPage> {
                         double progress = 0.0;
                         try {
                           if (_categoryScrollController.hasClients &&
-                              _categoryScrollController.position.hasContentDimensions &&
-                              _categoryScrollController.position.maxScrollExtent > 0) {
+                              _categoryScrollController
+                                  .position.hasContentDimensions &&
+                              _categoryScrollController
+                                      .position.maxScrollExtent >
+                                  0) {
                             progress = (_categoryScrollController.offset /
-                                    _categoryScrollController.position.maxScrollExtent)
+                                    _categoryScrollController
+                                        .position.maxScrollExtent)
                                 .clamp(0.0, 1.0);
                           }
                         } catch (_) {
@@ -460,13 +436,16 @@ class _DataPageState extends State<DataPage> {
                         }
                         const double trackWidth = 52.0;
                         const double thumbWidth = 26.0;
-                        final double leftOffset = progress * (trackWidth - thumbWidth);
+                        final double leftOffset =
+                            progress * (trackWidth - thumbWidth);
 
                         return Container(
                           width: trackWidth,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF333333) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF333333)
+                                : const Color(0xFFE2E8F0),
                             borderRadius: BorderRadius.circular(2),
                           ),
                           child: Stack(
@@ -572,7 +551,8 @@ class _DataPageState extends State<DataPage> {
     );
   }
 
-  Widget _buildCategoryGridTile(BuildContext context, Map<String, String> cat, bool isDark) {
+  Widget _buildCategoryGridTile(
+      BuildContext context, Map<String, String> cat, bool isDark) {
     final title = cat['title'] ?? 'Kategori';
     final route = cat['route'] ?? '';
     final icon = cat['icon'] ?? '';
@@ -662,10 +642,12 @@ class _DataPageState extends State<DataPage> {
       if (_searchQuery.isNotEmpty) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 12.0),
-          child: Text('Tidak ada BRS yang cocok dengan "$_searchQuery"', style: pjsRegular12.copyWith(color: dark3)),
+          child: Text('Tidak ada BRS yang cocok dengan "$_searchQuery"',
+              style: pjsRegular12.copyWith(color: dark3)),
         );
       }
-      return _buildFallbackCards('BRS', () => Navigator.pushNamed(context, '/berita'));
+      return _buildFallbackCards(
+          'BRS', () => Navigator.pushNamed(context, '/berita'));
     }
 
     return SizedBox(
@@ -675,8 +657,13 @@ class _DataPageState extends State<DataPage> {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          final title = item['title'] ?? item['item_name'] ?? item['judul'] ?? 'BRS Item';
-          final thumbnail = item['cover_url'] ?? item['thumbnail'] ?? item['img'] ?? item['cover'] ?? '';
+          final title =
+              item['title'] ?? item['item_name'] ?? item['judul'] ?? 'BRS Item';
+          final thumbnail = item['cover_url'] ??
+              item['thumbnail'] ??
+              item['img'] ??
+              item['cover'] ??
+              '';
           final pdfUrl = item['content_url'] ?? item['pdf'] ?? item['dl'] ?? '';
 
           return Container(
@@ -706,7 +693,8 @@ class _DataPageState extends State<DataPage> {
                     contentType: 'brs',
                     coverUrl: thumbnail,
                     abstractText: item['abstract'] ?? item['ringkasan'],
-                    releaseDate: item['rl_date'] ?? item['created_at']?.toString().split('T')[0],
+                    releaseDate: item['rl_date'] ??
+                        item['created_at']?.toString().split('T')[0],
                     size: item['size'],
                   );
                 } else {
@@ -718,16 +706,18 @@ class _DataPageState extends State<DataPage> {
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                      child: thumbnail.isNotEmpty
-                          ? Image.network(
-                              thumbnail,
-                              headers: const {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(color: blueLighter, child: const Icon(Icons.newspaper, color: blueNormal)),
-                            )
-                          : Container(color: blueLighter, child: const Icon(Icons.newspaper, color: blueNormal)),
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(12)),
+                      child: BpsCoverImage(
+                        imageUrl: thumbnail,
+                        title: title,
+                        contentType: 'brs',
+                        fit: BoxFit.cover,
+                        fallback: Container(
+                            color: blueLighter,
+                            child:
+                                const Icon(Icons.newspaper, color: blueNormal)),
+                      ),
                     ),
                   ),
                   Padding(
@@ -763,10 +753,12 @@ class _DataPageState extends State<DataPage> {
       if (_searchQuery.isNotEmpty) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 12.0),
-          child: Text('Tidak ada Infografis yang cocok dengan "$_searchQuery"', style: pjsRegular12.copyWith(color: dark3)),
+          child: Text('Tidak ada Infografis yang cocok dengan "$_searchQuery"',
+              style: pjsRegular12.copyWith(color: dark3)),
         );
       }
-      return _buildFallbackCards('Infografis', () => Navigator.pushNamed(context, '/infografis_full'));
+      return _buildFallbackCards(
+          'Infografis', () => Navigator.pushNamed(context, '/infografis_full'));
     }
 
     return SizedBox(
@@ -776,9 +768,17 @@ class _DataPageState extends State<DataPage> {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          final title = item['title'] ?? item['item_name'] ?? item['judul'] ?? 'Infografis Item';
-          final imgUrl = item['cover_url'] ?? item['img'] ?? item['thumbnail'] ?? item['cover'] ?? '';
-          final contentUrl = item['content_url'] ?? item['dl'] ?? item['img'] ?? '';
+          final title = item['title'] ??
+              item['item_name'] ??
+              item['judul'] ??
+              'Infografis Item';
+          final imgUrl = item['cover_url'] ??
+              item['img'] ??
+              item['thumbnail'] ??
+              item['cover'] ??
+              '';
+          final contentUrl =
+              item['content_url'] ?? item['dl'] ?? item['img'] ?? '';
 
           return Container(
             width: 120,
@@ -809,7 +809,8 @@ class _DataPageState extends State<DataPage> {
                     coverUrl: displayUrl,
                     contentUrl: displayUrl,
                   );
-                  Navigator.pushNamed(context, '/image_viewer', arguments: {'imageUrl': displayUrl, 'title': title});
+                  Navigator.pushNamed(context, '/image_viewer',
+                      arguments: {'imageUrl': displayUrl, 'title': title});
                 } else {
                   Navigator.pushNamed(context, '/infografis_full');
                 }
@@ -819,16 +820,17 @@ class _DataPageState extends State<DataPage> {
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                      child: imgUrl.isNotEmpty
-                          ? Image.network(
-                              imgUrl,
-                              headers: const {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(color: blueLighter, child: const Icon(Icons.image, color: blueNormal)),
-                            )
-                          : Container(color: blueLighter, child: const Icon(Icons.image, color: blueNormal)),
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(12)),
+                      child: BpsCoverImage(
+                        imageUrl: imgUrl,
+                        title: title,
+                        contentType: 'infografis',
+                        fit: BoxFit.cover,
+                        fallback: Container(
+                            color: blueLighter,
+                            child: const Icon(Icons.image, color: blueNormal)),
+                      ),
                     ),
                   ),
                   Padding(
@@ -864,10 +866,12 @@ class _DataPageState extends State<DataPage> {
       if (_searchQuery.isNotEmpty) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 12.0),
-          child: Text('Tidak ada Publikasi yang cocok dengan "$_searchQuery"', style: pjsRegular12.copyWith(color: dark3)),
+          child: Text('Tidak ada Publikasi yang cocok dengan "$_searchQuery"',
+              style: pjsRegular12.copyWith(color: dark3)),
         );
       }
-      return _buildFallbackCards('Publikasi', () => Navigator.pushNamed(context, '/publikasi_full'));
+      return _buildFallbackCards(
+          'Publikasi', () => Navigator.pushNamed(context, '/publikasi_full'));
     }
 
     return SizedBox(
@@ -877,8 +881,15 @@ class _DataPageState extends State<DataPage> {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          final title = item['title'] ?? item['item_name'] ?? item['judul'] ?? 'Publikasi Item';
-          final thumbnail = item['cover_url'] ?? item['cover'] ?? item['img'] ?? item['thumbnail'] ?? '';
+          final title = item['title'] ??
+              item['item_name'] ??
+              item['judul'] ??
+              'Publikasi Item';
+          final thumbnail = item['cover_url'] ??
+              item['cover'] ??
+              item['img'] ??
+              item['thumbnail'] ??
+              '';
           final pdfUrl = item['content_url'] ?? item['pdf'] ?? item['dl'] ?? '';
 
           return Container(
@@ -908,7 +919,8 @@ class _DataPageState extends State<DataPage> {
                     contentType: 'publikasi',
                     coverUrl: thumbnail,
                     abstractText: item['abstract'] ?? item['ringkasan'],
-                    releaseDate: item['rl_date'] ?? item['created_at']?.toString().split('T')[0],
+                    releaseDate: item['rl_date'] ??
+                        item['created_at']?.toString().split('T')[0],
                     size: item['size'],
                   );
                 } else {
@@ -920,16 +932,17 @@ class _DataPageState extends State<DataPage> {
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                      child: thumbnail.isNotEmpty
-                          ? Image.network(
-                              thumbnail,
-                              headers: const {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Container(color: blueLighter, child: const Icon(Icons.book, color: blueNormal)),
-                            )
-                          : Container(color: blueLighter, child: const Icon(Icons.book, color: blueNormal)),
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(12)),
+                      child: BpsCoverImage(
+                        imageUrl: thumbnail,
+                        title: title,
+                        contentType: 'publikasi',
+                        fit: BoxFit.cover,
+                        fallback: Container(
+                            color: blueLighter,
+                            child: const Icon(Icons.book, color: blueNormal)),
+                      ),
                     ),
                   ),
                   Padding(
@@ -962,7 +975,8 @@ class _DataPageState extends State<DataPage> {
     if (_youtubeItems.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12.0),
-        child: Text('Belum ada arsip live streaming siaran pers.', style: pjsRegular12.copyWith(color: dark3)),
+        child: Text('Belum ada arsip live streaming siaran pers.',
+            style: pjsRegular12.copyWith(color: dark3)),
       );
     }
 
@@ -1014,15 +1028,25 @@ class _DataPageState extends State<DataPage> {
                       children: [
                         Positioned.fill(
                           child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                            borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(12)),
                             child: thumbnail.isNotEmpty
                                 ? Image.network(
                                     thumbnail,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        Container(color: Colors.red.shade50, child: const Icon(Icons.play_circle_fill, color: Colors.red, size: 36)),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                                color: Colors.red.shade50,
+                                                child: const Icon(
+                                                    Icons.play_circle_fill,
+                                                    color: Colors.red,
+                                                    size: 36)),
                                   )
-                                : Container(color: Colors.red.shade50, child: const Icon(Icons.play_circle_fill, color: Colors.red, size: 36)),
+                                : Container(
+                                    color: Colors.red.shade50,
+                                    child: const Icon(Icons.play_circle_fill,
+                                        color: Colors.red, size: 36)),
                           ),
                         ),
                         if (isLive)
@@ -1030,14 +1054,18 @@ class _DataPageState extends State<DataPage> {
                             top: 6,
                             left: 6,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: Colors.red,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Text(
                                 'LIVE',
-                                style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold),
                               ),
                             ),
                           ),
@@ -1075,7 +1103,8 @@ class _DataPageState extends State<DataPage> {
         child: TextButton.icon(
           onPressed: onTap,
           icon: const Icon(Icons.refresh, color: blueNormal),
-          label: Text('Muat data $category', style: pjsMedium14.copyWith(color: blueNormal)),
+          label: Text('Muat data $category',
+              style: pjsMedium14.copyWith(color: blueNormal)),
         ),
       ),
     );
@@ -1144,16 +1173,23 @@ class _DataPageState extends State<DataPage> {
                 TextButton(
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await _downloadAndOpenPdf(pdfUrl, title, contentId, coverUrl, contentType);
+                    await _downloadAndOpenPdf(
+                        pdfUrl, title, contentId, coverUrl, contentType);
                   },
                   child: const Text("Unduh"),
                 ),
                 TextButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    final resolvedType = contentType ?? ((title.toLowerCase().contains('berita resmi') || title.toLowerCase().contains('brs')) ? 'brs' : 'publikasi');
+                    final resolvedType = contentType ??
+                        ((title.toLowerCase().contains('berita resmi') ||
+                                title.toLowerCase().contains('brs'))
+                            ? 'brs'
+                            : 'publikasi');
                     LoggerService.logActivity(
-                      actionType: resolvedType == 'brs' ? 'view_brs_pdf' : 'view_publikasi_pdf',
+                      actionType: resolvedType == 'brs'
+                          ? 'view_brs_pdf'
+                          : 'view_publikasi_pdf',
                       contentType: resolvedType,
                       contentId: contentId,
                       sectorCategory: LoggerService.classifySector(title),
@@ -1182,7 +1218,8 @@ class _DataPageState extends State<DataPage> {
     );
   }
 
-  Future<void> _downloadAndOpenPdf(String pdfUrl, String fileName, String? contentId, String? coverUrl, String? contentType) async {
+  Future<void> _downloadAndOpenPdf(String pdfUrl, String fileName,
+      String? contentId, String? coverUrl, String? contentType) async {
     final cleanSector = LoggerService.classifySector(fileName);
     await DownloadHelper.downloadDocument(
       context,

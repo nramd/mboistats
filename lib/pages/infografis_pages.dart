@@ -1,7 +1,7 @@
+import 'package:mboistats/components/bps_cover_image.dart';
 import 'package:mboistats/components/global_image_viewer.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import 'package:mboistats/services/bps_api_service.dart';
 import 'package:mboistats/theme.dart';
 import 'package:saf/saf.dart';
 import 'package:mboistats/utils/download_helper.dart';
@@ -42,31 +42,33 @@ class _InfografisPagesState extends State<InfografisPages> {
   }
 
   Future<void> fetchDataInfografis() async {
+    if (isLoading) return;
     setState(() => isLoading = true);
-    final String apiUrl =
-        "https://webapi.bps.go.id/v1/api/list/domain/3573/model/infographic/lang/ind/domain/3573/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
 
     try {
-      final response = await http.get(Uri.parse(apiUrl));
-      if (response.statusCode == 200) {
-        final parsedResponse = json.decode(response.body);
-        final List<dynamic> infografis = parsedResponse["data"][1];
+      final infografis = await BpsApiService.fetchLiveContentList(
+        model: 'infographic',
+        page: currentPage,
+      );
 
-        if (infografis.isEmpty) {
-          setState(() => hasMore = false);
-        } else {
-          setState(() {
-            currentPage++;
-            dataInfografis.addAll(List<Map<String, dynamic>>.from(infografis));
-          });
-        }
+      if (!mounted) return;
+      if (infografis.isEmpty) {
+        setState(() => hasMore = false);
       } else {
-        throw Exception('Failed to load data');
+        setState(() {
+          currentPage++;
+          dataInfografis.addAll(infografis);
+          if (infografis.length < 10) {
+            hasMore = false;
+          }
+        });
       }
     } catch (_) {
       // Handle error
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -89,11 +91,16 @@ class _InfografisPagesState extends State<InfografisPages> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Image.network(
-                          dataInfografis[index]['img'],
+                        BpsCoverImage(
+                          imageUrl: (dataInfografis[index]['cover_url'] ??
+                                  dataInfografis[index]['img'] ??
+                                  '')
+                              .toString(),
+                          title:
+                              (dataInfografis[index]['title'] ?? '').toString(),
+                          contentType: 'infografis',
                           fit: BoxFit.fill,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.image_not_supported),
+                          fallback: const Icon(Icons.image_not_supported),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -178,8 +185,12 @@ class _InfografisPagesState extends State<InfografisPages> {
 
           return InkWell(
             onTap: () {
-              String imageUrl = dataInfografis[index]["img"];
-              String title = dataInfografis[index]["title"];
+              final String imageUrl = (dataInfografis[index]["content_url"] ??
+                      dataInfografis[index]["img"] ??
+                      '')
+                  .toString();
+              final String title =
+                  (dataInfografis[index]["title"] ?? 'Infografis').toString();
               Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -205,12 +216,16 @@ class _InfografisPagesState extends State<InfografisPages> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: Image.network(
-                      dataInfografis[index]['img'],
+                    child: BpsCoverImage(
+                      imageUrl: (dataInfografis[index]['cover_url'] ??
+                              dataInfografis[index]['img'] ??
+                              '')
+                          .toString(),
+                      title: (dataInfografis[index]['title'] ?? '').toString(),
+                      contentType: 'infografis',
                       fit: BoxFit.cover,
                       width: double.infinity,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.image_not_supported),
+                      fallback: const Icon(Icons.image_not_supported),
                     ),
                   ),
                   Padding(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mboistats/components/bps_cover_image.dart';
 import 'package:mboistats/services/logger_service.dart';
 import 'package:mboistats/services/recommendation_service.dart';
 import 'package:mboistats/theme.dart';
@@ -27,7 +28,8 @@ class _RecommendationSectionState extends State<RecommendationSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 8.0, bottom: 4.0),
+          padding: const EdgeInsets.only(
+              left: 16.0, right: 16.0, top: 8.0, bottom: 4.0),
           child: Text(
             'Rekomendasi Untuk Anda',
             style: pjsBold16.copyWith(
@@ -79,9 +81,14 @@ class _RecommendationSectionState extends State<RecommendationSection> {
 
                       if (contentUrl != null && contentUrl.isNotEmpty) {
                         final urlLower = contentUrl.toLowerCase();
-                        final isBrs = item.route == '/berita' || urlLower.contains('pressrelease') || title.toLowerCase().contains('berita resmi');
-                        final isInfografis = item.route == '/infografis' || urlLower.contains('infographic');
-                        final inferredType = isBrs ? 'brs' : (isInfografis ? 'infografis' : 'publikasi');
+                        final isBrs = item.route == '/berita' ||
+                            urlLower.contains('pressrelease') ||
+                            title.toLowerCase().contains('berita resmi');
+                        final isInfografis = item.route == '/infografis' ||
+                            urlLower.contains('infographic');
+                        final inferredType = isBrs
+                            ? 'brs'
+                            : (isInfografis ? 'infografis' : 'publikasi');
 
                         if (urlLower.contains('.pdf') ||
                             urlLower.contains('download.php') ||
@@ -89,7 +96,11 @@ class _RecommendationSectionState extends State<RecommendationSection> {
                             item.route == '/berita' ||
                             item.route == '/publikasi') {
                           LoggerService.logActivity(
-                            actionType: isInfografis ? 'download_file' : (inferredType == 'brs' ? 'view_brs_pdf' : 'view_publikasi_pdf'),
+                            actionType: isInfografis
+                                ? 'download_file'
+                                : (inferredType == 'brs'
+                                    ? 'view_brs_pdf'
+                                    : 'view_publikasi_pdf'),
                             contentType: inferredType,
                             contentId: item.contentId,
                             sectorCategory: LoggerService.classifySector(title),
@@ -102,6 +113,8 @@ class _RecommendationSectionState extends State<RecommendationSection> {
                             arguments: {
                               'pdfUrl': contentUrl,
                               'title': title,
+                              'contentType': inferredType,
+                              'contentId': item.contentId,
                             },
                           );
                         } else if (urlLower.contains('.jpg') ||
@@ -118,7 +131,11 @@ class _RecommendationSectionState extends State<RecommendationSection> {
                             coverUrl: coverUrl,
                             contentUrl: contentUrl,
                           );
-                          Navigator.of(context).pushNamed('/image_viewer', arguments: {'imageUrl': contentUrl, 'title': title});
+                          Navigator.of(context).pushNamed('/image_viewer',
+                              arguments: {
+                                'imageUrl': contentUrl,
+                                'title': title
+                              });
                         } else {
                           LoggerService.logActivity(
                             actionType: 'view_page',
@@ -138,7 +155,8 @@ class _RecommendationSectionState extends State<RecommendationSection> {
                     },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0, vertical: 12.0),
                       decoration: BoxDecoration(
                         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                         borderRadius: BorderRadius.circular(12),
@@ -158,24 +176,34 @@ class _RecommendationSectionState extends State<RecommendationSection> {
                             width: 44,
                             height: 44,
                             clipBehavior: Clip.hardEdge,
-                            padding: item.coverUrl != null && item.coverUrl!.isNotEmpty
+                            padding: item.coverUrl != null &&
+                                    item.coverUrl!.isNotEmpty
                                 ? EdgeInsets.zero
                                 : const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: Colors.blue.shade50,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: item.coverUrl != null && item.coverUrl!.isNotEmpty
-                                ? Image.network(
-                                    item.coverUrl!,
+                            child: item.coverUrl != null &&
+                                    item.coverUrl!.isNotEmpty
+                                ? BpsCoverImage(
+                                    imageUrl: item.coverUrl!,
+                                    title: item.title,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        Image.asset('assets/icons/${item.icon}'),
+                                    fallback: Image.asset(
+                                      'assets/icons/${item.icon}',
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                        return const Icon(Icons.analytics,
+                                            color: Colors.blue, size: 20);
+                                      },
+                                    ),
                                   )
                                 : Image.asset(
                                     'assets/icons/${item.icon}',
                                     errorBuilder: (context, error, stackTrace) {
-                                      return const Icon(Icons.analytics, color: Colors.blue, size: 20);
+                                      return const Icon(Icons.analytics,
+                                          color: Colors.blue, size: 20);
                                     },
                                   ),
                           ),

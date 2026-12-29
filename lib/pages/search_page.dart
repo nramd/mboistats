@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:mboistats/components/bps_cover_image.dart';
 import 'package:mboistats/services/logger_service.dart';
 import 'package:mboistats/theme.dart';
 
@@ -62,8 +63,10 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   int _compareByNewest(Map<String, dynamic> a, Map<String, dynamic> b) {
-    final dateA = (a['created_at'] ?? a['rl_date'] ?? a['date'] ?? '').toString();
-    final dateB = (b['created_at'] ?? b['rl_date'] ?? b['date'] ?? '').toString();
+    final dateA =
+        (a['created_at'] ?? a['rl_date'] ?? a['date'] ?? '').toString();
+    final dateB =
+        (b['created_at'] ?? b['rl_date'] ?? b['date'] ?? '').toString();
     final comp = dateB.compareTo(dateA);
     if (comp != 0) return comp;
 
@@ -97,7 +100,8 @@ class _SearchPageState extends State<SearchPage> {
           .order('created_at', ascending: false)
           .limit(100);
 
-      final List<Map<String, dynamic>> list = List<Map<String, dynamic>>.from(response);
+      final List<Map<String, dynamic>> list =
+          List<Map<String, dynamic>>.from(response);
       list.sort(_compareByNewest);
 
       if (mounted) {
@@ -122,8 +126,12 @@ class _SearchPageState extends State<SearchPage> {
     final chc = item['contents_has_categories'];
     if (chc is List && chc.isNotEmpty) {
       return chc
-          .where((e) => e is Map && e['categories'] is Map && e['categories']['category'] != null)
-          .map<String>((e) => e['categories']['category'].toString().toLowerCase())
+          .where((e) =>
+              e is Map &&
+              e['categories'] is Map &&
+              e['categories']['category'] != null)
+          .map<String>(
+              (e) => e['categories']['category'].toString().toLowerCase())
           .toList();
     }
     return [];
@@ -142,9 +150,11 @@ class _SearchPageState extends State<SearchPage> {
         final cType = (item['content_type'] ?? '').toString();
         final actionType = (item['action_type'] ?? '').toString();
         if (_selectedContentType == 'infografis') {
-          if (cType != 'infografis' && actionType != 'download_file') return false;
+          if (cType != 'infografis' && actionType != 'download_file')
+            return false;
         } else if (_selectedContentType == 'dokumen') {
-          if (cType != 'brs' && cType != 'publikasi' &&
+          if (cType != 'brs' &&
+              cType != 'publikasi' &&
               actionType != 'view_pdf' &&
               actionType != 'view_brs_pdf' &&
               actionType != 'view_publikasi_pdf') return false;
@@ -172,7 +182,9 @@ class _SearchPageState extends State<SearchPage> {
 
   String _getIconForSector(dynamic itemOrSectors) {
     String sector = '';
-    if (itemOrSectors is Map && itemOrSectors['categories'] is Map && itemOrSectors['categories']['category'] != null) {
+    if (itemOrSectors is Map &&
+        itemOrSectors['categories'] is Map &&
+        itemOrSectors['categories']['category'] != null) {
       sector = itemOrSectors['categories']['category'].toString().toLowerCase();
     } else if (itemOrSectors is List && itemOrSectors.isNotEmpty) {
       sector = itemOrSectors[0].toString().toLowerCase();
@@ -199,15 +211,18 @@ class _SearchPageState extends State<SearchPage> {
 
   void _onItemTap(Map<String, dynamic> item) {
     final contentUrl = item['content_url'] as String? ?? '';
-    final title = item['title'] as String? ?? item['item_name'] as String? ?? 'Data Statistik';
+    final title = item['title'] as String? ??
+        item['item_name'] as String? ??
+        'Data Statistik';
     final categories = _extractCategories(item);
-    final sectorLabel = categories.isNotEmpty 
-        ? categories[0].toUpperCase()
-        : 'STATISTIK';
+    final sectorLabel =
+        categories.isNotEmpty ? categories[0].toUpperCase() : 'STATISTIK';
     final rawAction = item['action_type'] as String? ?? 'view_pdf';
     final contentType = item['content_type'] as String?;
     final actionType = (rawAction == 'view_pdf')
-        ? (contentType == 'brs' ? 'view_brs_pdf' : (contentType == 'publikasi' ? 'view_publikasi_pdf' : 'view_pdf'))
+        ? (contentType == 'brs'
+            ? 'view_brs_pdf'
+            : (contentType == 'publikasi' ? 'view_publikasi_pdf' : 'view_pdf'))
         : rawAction;
 
     LoggerService.logActivity(
@@ -246,7 +261,8 @@ class _SearchPageState extends State<SearchPage> {
     final results = _filteredResults;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF7FDFF),
+      backgroundColor:
+          isDark ? const Color(0xFF121212) : const Color(0xFFF7FDFF),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         elevation: 0.5,
@@ -318,7 +334,8 @@ class _SearchPageState extends State<SearchPage> {
                         sector['label']!,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
                           color: isSelected
                               ? Colors.white
                               : (isDark ? Colors.white70 : dark1),
@@ -326,7 +343,9 @@ class _SearchPageState extends State<SearchPage> {
                       ),
                       selected: isSelected,
                       selectedColor: blueNormal,
-                      backgroundColor: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F4F8),
+                      backgroundColor: isDark
+                          ? const Color(0xFF2C2C2C)
+                          : const Color(0xFFF0F4F8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                         side: BorderSide(
@@ -386,7 +405,9 @@ class _SearchPageState extends State<SearchPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off, size: 64, color: isDark ? Colors.white38 : dark4),
+                            Icon(Icons.search_off,
+                                size: 64,
+                                color: isDark ? Colors.white38 : dark4),
                             const SizedBox(height: 16),
                             Text(
                               _currentQuery.isEmpty
@@ -399,14 +420,18 @@ class _SearchPageState extends State<SearchPage> {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 4),
                         itemCount: results.length,
                         itemBuilder: (context, index) {
                           final item = results[index];
-                          final title = item['title'] as String? ?? item['item_name'] as String? ?? '';
+                          final title = item['title'] as String? ??
+                              item['item_name'] as String? ??
+                              '';
                           final sectors = _extractCategories(item);
                           final coverUrl = item['cover_url'] as String? ?? '';
-                          final actionType = item['action_type'] as String? ?? 'view_pdf';
+                          final actionType =
+                              item['action_type'] as String? ?? 'view_pdf';
                           final isInfografis = actionType == 'download_file';
 
                           return Padding(
@@ -415,9 +440,12 @@ class _SearchPageState extends State<SearchPage> {
                               onTap: () => _onItemTap(item),
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14.0, vertical: 12.0),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                                  color: isDark
+                                      ? const Color(0xFF1E1E1E)
+                                      : Colors.white,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(color: dark4),
                                   boxShadow: [
@@ -439,33 +467,36 @@ class _SearchPageState extends State<SearchPage> {
                                         color: Colors.blue.shade50,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: coverUrl.isNotEmpty
-                                          ? Image.network(
-                                              coverUrl,
-                                              headers: const {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) =>
-                                                  Image.asset(
-                                                _getIconForSector(sectors),
-                                                errorBuilder: (context, error, stackTrace) =>
-                                                    const Icon(Icons.description, color: Colors.blue, size: 20),
-                                              ),
-                                            )
-                                          : Image.asset(
-                                              _getIconForSector(sectors),
-                                              errorBuilder: (context, error, stackTrace) =>
-                                                  const Icon(Icons.description, color: Colors.blue, size: 20),
-                                            ),
+                                      child: BpsCoverImage(
+                                        imageUrl: coverUrl,
+                                        title: title,
+                                        contentType:
+                                            item['content_type'] as String? ??
+                                                (isInfografis
+                                                    ? 'infografis'
+                                                    : null),
+                                        fit: BoxFit.cover,
+                                        fallback: Image.asset(
+                                          _getIconForSector(sectors),
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  const Icon(Icons.description,
+                                                      color: Colors.blue,
+                                                      size: 20),
+                                        ),
+                                      ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             title,
                                             style: pjsSemiBold14.copyWith(
-                                              color: isDark ? Colors.white : dark1,
+                                              color:
+                                                  isDark ? Colors.white : dark1,
                                             ),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
@@ -474,15 +505,21 @@ class _SearchPageState extends State<SearchPage> {
                                           Row(
                                             children: [
                                               Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
                                                 decoration: BoxDecoration(
                                                   color: isInfografis
                                                       ? Colors.amber.shade100
                                                       : Colors.blue.shade100,
-                                                  borderRadius: BorderRadius.circular(4),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
-                                                  isInfografis ? 'Infografis' : 'PDF',
+                                                  isInfografis
+                                                      ? 'Infografis'
+                                                      : 'PDF',
                                                   style: TextStyle(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.bold,
@@ -496,9 +533,11 @@ class _SearchPageState extends State<SearchPage> {
                                               Expanded(
                                                 child: Text(
                                                   _getSectorLabel(sectors),
-                                                  style: pjsRegular12.copyWith(color: dark3),
+                                                  style: pjsRegular12.copyWith(
+                                                      color: dark3),
                                                   maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
                                             ],

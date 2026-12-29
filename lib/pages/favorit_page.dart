@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mboistats/components/bps_cover_image.dart';
 import 'package:mboistats/services/supabase_auth_service.dart';
 import 'package:mboistats/services/supabase_db_service.dart';
 import 'package:mboistats/theme.dart';
@@ -28,7 +29,7 @@ class _FavoritPageState extends State<FavoritPage> {
   }
 
   Widget _buildFavoriteItem(BuildContext context, Map<String, dynamic> item) {
-    final String itemType = item['item_type'] ?? 'unknown'; 
+    final String itemType = item['item_type'] ?? 'unknown';
     final bool isPublikasi = itemType == 'publikasi';
     final bool isInfografis = itemType == 'infografis';
     final bool isBrs = itemType == 'brs';
@@ -84,16 +85,21 @@ class _FavoritPageState extends State<FavoritPage> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8.0),
-                  child: Image.network(
-                    imageUrl,
+                  child: BpsCoverImage(
+                    imageUrl: imageUrl,
+                    title: title,
+                    contentType: (isPublikasi || isInfografis || isBrs)
+                        ? itemType
+                        : null,
                     width: 70,
                     height: 90,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                        width: 70,
-                        height: 90,
-                        color: Colors.grey[200],
-                        child: Icon(Icons.broken_image, color: Colors.grey[400])),
+                    fallback: Container(
+                      width: 70,
+                      height: 90,
+                      color: Colors.grey[200],
+                      child: Icon(Icons.broken_image, color: Colors.grey[400]),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -172,10 +178,7 @@ class _FavoritPageState extends State<FavoritPage> {
     );
   }
 
-  void _showItemDialog(
-      BuildContext context,
-      Map<String, dynamic> item) {
-        
+  void _showItemDialog(BuildContext context, Map<String, dynamic> item) {
     final String itemType = item['item_type'] ?? 'unknown';
     final String itemTitle = item["title"] ?? "Tanpa Judul";
 
@@ -188,7 +191,7 @@ class _FavoritPageState extends State<FavoritPage> {
     void toggleFavorite() async {
       try {
         bool newStatus = !isCurrentlyFavorited;
-        
+
         if (newStatus) {
           Map<String, dynamic> itemToAdd = Map.from(item);
           itemToAdd.remove('id');
@@ -210,23 +213,23 @@ class _FavoritPageState extends State<FavoritPage> {
 
     if (isPublikasi || isBrs) {
       DownloadHelper.showPublikasiDialog(
-        context: context, 
-        title: itemTitle, 
-        postType: itemType, 
-        pdfUrl: item["pdf"] ?? "", 
-        abstract: item["abstract"] ?? "", 
-        size: item["size"] ?? "N/A", 
-        releaseDate: item["rl_date"] ?? item["date"] ?? "N/A", 
-        onToggleFavorite: toggleFavorite, 
+        context: context,
+        title: itemTitle,
+        postType: itemType,
+        pdfUrl: item["pdf"] ?? "",
+        abstract: item["abstract"] ?? "",
+        size: item["size"] ?? "N/A",
+        releaseDate: item["rl_date"] ?? item["date"] ?? "N/A",
+        onToggleFavorite: toggleFavorite,
         isCurrentlyFavorited: isCurrentlyFavorited,
       );
     } else if (isInfografis) {
       DownloadHelper.showInfografisDialog(
-        context: context, 
-        title: itemTitle, 
-        imageUrl: item['img'] ?? '', 
-        releaseDate: item['date'] ?? 'N/A', 
-        onToggleFavorite: toggleFavorite, 
+        context: context,
+        title: itemTitle,
+        imageUrl: item['img'] ?? '',
+        releaseDate: item['date'] ?? 'N/A',
+        onToggleFavorite: toggleFavorite,
         isCurrentlyFavorited: isCurrentlyFavorited,
       );
     } else {

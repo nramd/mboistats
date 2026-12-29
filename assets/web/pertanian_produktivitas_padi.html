@@ -23,24 +23,10 @@
         <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js"></script> -->
         <!--        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">-->
     </head>
+    <script src="bps_th_loader.js"></script>
     <script>
 			var data,i;
-			url='https://webapi.bps.go.id/v1/api/list/model/data/domain/3573/var/499/th/1:/key/9db89e91c3c142df678e65a78c4e547f';
-			var xhr = new XMLHttpRequest();
-			xhr.open('GET', url, false);
-			xhr.onreadystatechange = function() {
-			  // request completed?
-			  if (xhr.readyState !== 4) return;
-			  if (xhr.status === 200) {
-				// request successful - show response
-				data = JSON.parse(xhr.responseText);
-			  }
-			  else {
-				// request error
-				console.log('HTTP error', xhr.status, xhr.statusText);
-			  }
-			};
-			xhr.send();
+			data = fetchBpsVarDataSync(None, true);
 
 			const satuanA = data.var;
 			const satuanB = satuanA.map(a => a.unit);

@@ -11,14 +11,19 @@ import 'package:webview_flutter_plus/webview_flutter_plus.dart';
 class WebViewContent extends StatefulWidget {
   final Uint8List? pdfBytes;
   final String? imageUrl;
+  final Future<String?> Function(String failedUrl)? onResolveFallbackUrl;
 
   const WebViewContent.pdf({Key? key, required Uint8List bytes})
       : pdfBytes = bytes,
         imageUrl = null,
+        onResolveFallbackUrl = null,
         super(key: key);
 
-  const WebViewContent.image({Key? key, required String url})
-      : imageUrl = url,
+  const WebViewContent.image({
+    Key? key,
+    required String url,
+    this.onResolveFallbackUrl,
+  })  : imageUrl = url,
         pdfBytes = null,
         super(key: key);
 
@@ -33,18 +38,37 @@ class _WebViewContentState extends State<WebViewContent> {
   final Stopwatch _clock = Stopwatch();
   String? _error;
   bool _loading = true;
+  late String _html;
+  String? _activeImageUrl;
+  bool _hasTriedFallback = false;
 
   @override
   void initState() {
     super.initState();
+    _activeImageUrl = widget.imageUrl;
     _initialize();
+  }
+
+  @override
+  void didUpdateWidget(covariant WebViewContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.imageUrl != null && widget.imageUrl != oldWidget.imageUrl) {
+      _activeImageUrl = widget.imageUrl;
+      _hasTriedFallback = false;
+      try {
+        _html = buildInfographicHtml(_activeImageUrl!);
+        _load();
+      } catch (error) {
+        _fail('Alamat gambar tidak valid: $error');
+      }
+    }
   }
 
   Future<void> _initialize() async {
     try {
-      final html = widget.pdfBytes != null
+      _html = widget.pdfBytes != null
           ? await rootBundle.loadString('assets/webview/pdf_viewer.html')
-          : buildInfographicHtml(widget.imageUrl!);
+          : buildInfographicHtml(_activeImageUrl ?? '');
       if (!mounted) return;
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       if (!mounted) {
@@ -56,7 +80,7 @@ class _WebViewContentState extends State<WebViewContent> {
         try {
           if (request.uri.path == '/viewer.html') {
             request.response.headers.contentType = ContentType.html;
-            request.response.write(html);
+            request.response.write(_html);
           } else if (request.uri.path == '/document.pdf' &&
               widget.pdfBytes != null) {
             request.response.headers.contentType =
@@ -89,7 +113,7 @@ class _WebViewContentState extends State<WebViewContent> {
               _error = null;
             });
           } else if (message.message.startsWith('error:')) {
-            _fail(message.message.substring(6));
+            _handleLoadError(message.message.substring(6));
           }
         },
       );
@@ -98,7 +122,9 @@ class _WebViewContentState extends State<WebViewContent> {
           '[WEBVIEW-REFERENCE] page_started_ms=${_clock.elapsedMilliseconds}',
         ),
         onWebResourceError: (error) {
-          if (error.isForMainFrame == true) _fail(error.description);
+          if (error.isForMainFrame == true) {
+            _handleLoadError(error.description);
+          }
         },
         onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
@@ -135,6 +161,28 @@ class _WebViewContentState extends State<WebViewContent> {
     } catch (error) {
       _fail('Gagal memuat konten: $error');
     }
+  }
+
+  Future<void> _handleLoadError(String message) async {
+    if (!_hasTriedFallback &&
+        widget.onResolveFallbackUrl != null &&
+        _activeImageUrl != null) {
+      _hasTriedFallback = true;
+      _timeout?.cancel();
+      try {
+        final freshUrl = await widget.onResolveFallbackUrl!(_activeImageUrl!);
+        if (!mounted) return;
+        if (freshUrl != null &&
+            freshUrl.isNotEmpty &&
+            freshUrl != _activeImageUrl) {
+          _activeImageUrl = freshUrl;
+          _html = buildInfographicHtml(freshUrl);
+          await _load();
+          return;
+        }
+      } catch (_) {}
+    }
+    _fail(message);
   }
 
   void _fail(String message) {

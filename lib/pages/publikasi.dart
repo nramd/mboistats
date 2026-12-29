@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:mboistats/components/bps_cover_image.dart';
+import 'package:mboistats/services/bps_api_service.dart';
 import 'package:mboistats/theme.dart';
 import 'package:mboistats/components/global_pdf_viewer.dart';
 import 'package:saf/saf.dart';
-import 'dart:convert';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:mboistats/services/logger_service.dart';
@@ -45,34 +45,41 @@ class _PublikasiPageState extends State<PublikasiPage> {
   }
 
   Future<void> fetchDataPublikasi() async {
+    if (isLoading) return;
     setState(() {
       isLoading = true;
     });
 
-    final String apiUrl =
-        "https://webapi.bps.go.id/v1/api/list/domain/3573/model/publication/lang/ind/page/$currentPage/key/9db89e91c3c142df678e65a78c4e547f";
+    try {
+      final publikasi = await BpsApiService.fetchLiveContentList(
+        model: 'publication',
+        page: currentPage,
+      );
 
-    final response = await http.get(Uri.parse(apiUrl));
-
-    if (response.statusCode == 200) {
-      final parsedResponse = json.decode(response.body);
-      final publikasi =
-          List<Map<String, dynamic>>.from(parsedResponse["data"][1]);
-
+      if (!mounted) return;
       setState(() {
         if (publikasi.isNotEmpty) {
-          dataPublikasi.addAll(publikasi);
+          dataPublikasi.addAll(publikasi.map((item) => {
+                ...item,
+                'cover': item['cover_url'] ?? item['cover'] ?? '',
+                'pdf': item['content_url'] ?? item['pdf'] ?? '',
+              }));
           currentPage++;
+          if (publikasi.length < 10) {
+            hasMore = false;
+          }
         } else {
           hasMore = false;
         }
         isLoading = false;
       });
-    } else {
-      setState(() {
-        isLoading = false;
-      });
-      throw Exception('Failed to load data');
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+      debugPrint('Error fetching Publikasi: $e');
     }
   }
 
@@ -124,12 +131,14 @@ class _PublikasiPageState extends State<PublikasiPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: Image.network(
-                      dataPublikasi[index]['cover'],
+                    child: BpsCoverImage(
+                      imageUrl:
+                          (dataPublikasi[index]['cover'] ?? '').toString(),
+                      title: (dataPublikasi[index]['title'] ?? '').toString(),
+                      contentType: 'publikasi',
                       width: double.infinity,
                       fit: BoxFit.fill,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.image_not_supported),
+                      fallback: const Icon(Icons.image_not_supported),
                     ),
                   ),
                   Padding(
