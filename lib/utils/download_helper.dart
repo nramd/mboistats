@@ -297,33 +297,23 @@ class DownloadHelper {
       final filePath = '${dir.path}/$safeName';
       final file = File(filePath);
 
-      // 1. Periksa apakah berkas sudah pernah di-cache oleh viewer
-      final cachedPdf = File('${dir.path}/pdf_cache_${url.hashCode}.pdf');
-      final cachedImg = File('${dir.path}/img_cache_${url.hashCode}.img');
-      if (await cachedPdf.exists() && (await cachedPdf.length()) > 0) {
-        await cachedPdf.copy(filePath);
-      } else if (await cachedImg.exists() && (await cachedImg.length()) > 0) {
-        await cachedImg.copy(filePath);
-      } else {
-        // 2. Unduh menggunakan HttpClient dengan streaming langsung ke berkas
-        client = HttpClient();
-        client.connectionTimeout = const Duration(seconds: 30);
+      // Unduh langsung menggunakan HttpClient dengan streaming ke berkas tanpa membaca cache viewer
+      client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 30);
 
-        final response = await _openStreamWithRetry(
-          client,
-          url: url,
-          fileName: fileName,
-          contentType: contentType,
-        );
-        if (response.statusCode == 200) {
-          final sink = file.openWrite();
-          await response.pipe(sink);
-          await sink.flush();
-          await sink.close();
-        } else {
-          throw Exception(
-              'Server BPS mengembalikan HTTP ${response.statusCode}');
-        }
+      final response = await _openStreamWithRetry(
+        client,
+        url: url,
+        fileName: fileName,
+        contentType: contentType,
+      );
+      if (response.statusCode == 200) {
+        final sink = file.openWrite();
+        await response.pipe(sink);
+        await sink.flush();
+        await sink.close();
+      } else {
+        throw Exception('Server BPS mengembalikan HTTP ${response.statusCode}');
       }
 
       if (await file.exists() && (await file.length()) > 0) {

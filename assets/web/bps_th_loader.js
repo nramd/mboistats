@@ -58,7 +58,7 @@ function fetchBpsVarDataSync(varId, useLangInd) {
 
   var mergedJson = null;
   var mergedTahunByVal = {};
-  var mergedDataContent = {};
+  var rawDataContent = {};
 
   for (var c = 0; c < chunks.length; c++) {
     var chunk = chunks[c];
@@ -86,7 +86,7 @@ function fetchBpsVarDataSync(varId, useLangInd) {
       if (chunkMap.datacontent && typeof chunkMap.datacontent === 'object') {
         for (var dcKey in chunkMap.datacontent) {
           if (Object.prototype.hasOwnProperty.call(chunkMap.datacontent, dcKey)) {
-            mergedDataContent[dcKey] = chunkMap.datacontent[dcKey];
+            rawDataContent[dcKey] = chunkMap.datacontent[dcKey];
           }
         }
       }
@@ -106,6 +106,46 @@ function fetchBpsVarDataSync(varId, useLangInd) {
   mergedTahun.sort(function (a, b) {
     return (parseInt(a.val, 10) || 0) - (parseInt(b.val, 10) || 0);
   });
+
+  // Rekonstruksi urutan datacontent mengikuti matriks asli BPS API:
+  // vervar -> turvar -> tahun -> turtahun, agar pembacaan posisional
+  // Object.values(data.datacontent) pada skrip HTML tetap akurat.
+  var mergedDataContent = {};
+  var consumedKeys = {};
+  var vervarList = Array.isArray(mergedJson.vervar) ? mergedJson.vervar : [];
+  var turvarList = (Array.isArray(mergedJson.turvar) && mergedJson.turvar.length > 0)
+    ? mergedJson.turvar
+    : [{ val: '0' }];
+  var turtahunList = (Array.isArray(mergedJson.turtahun) && mergedJson.turtahun.length > 0)
+    ? mergedJson.turtahun
+    : [{ val: '0' }];
+  var resolvedVarId = (Array.isArray(mergedJson.var) && mergedJson.var.length > 0 && mergedJson.var[0].val !== undefined)
+    ? String(mergedJson.var[0].val)
+    : String(varId);
+
+  for (var vv = 0; vv < vervarList.length; vv++) {
+    var vvVal = String(vervarList[vv].val);
+    for (var tv = 0; tv < turvarList.length; tv++) {
+      var tvVal = String(turvarList[tv].val !== undefined ? turvarList[tv].val : '0');
+      for (var th = 0; th < mergedTahun.length; th++) {
+        var thVal = String(mergedTahun[th].val);
+        for (var tt = 0; tt < turtahunList.length; tt++) {
+          var ttVal = String(turtahunList[tt].val !== undefined ? turtahunList[tt].val : '0');
+          var compositeKey = vvVal + resolvedVarId + tvVal + thVal + ttVal;
+          if (Object.prototype.hasOwnProperty.call(rawDataContent, compositeKey)) {
+            mergedDataContent[compositeKey] = rawDataContent[compositeKey];
+            consumedKeys[compositeKey] = true;
+          }
+        }
+      }
+    }
+  }
+
+  for (var remKey in rawDataContent) {
+    if (Object.prototype.hasOwnProperty.call(rawDataContent, remKey) && !consumedKeys[remKey]) {
+      mergedDataContent[remKey] = rawDataContent[remKey];
+    }
+  }
 
   mergedJson.tahun = mergedTahun;
   mergedJson.datacontent = mergedDataContent;

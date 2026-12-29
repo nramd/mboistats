@@ -35,7 +35,6 @@ dependencies:
   # saf: ^1.0.3+4
   saf:
     path: local_packages/saf
-  syncfusion_flutter_pdfviewer: ^29.1.38
   toast: ^0.3.0
   url_launcher: ^6.0.13
   webview_flutter: ^4.7.0
@@ -47,7 +46,6 @@ dependencies:
   supabase_flutter: ^2.8.0
   device_info_plus: ^11.0.0
   google_sign_in: ^7.2.0
-  fl_chart: ^0.70.2
   youtube_player_flutter: ^9.1.3
 
  

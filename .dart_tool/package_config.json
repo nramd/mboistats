@@ -188,12 +188,6 @@
       "languageVersion": "3.3"
     },
     {
-      "name": "equatable",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/equatable-2.1.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.0"
-    },
-    {
       "name": "fake_async",
       "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/fake_async-1.3.3",
       "packageUri": "lib/",
@@ -222,12 +216,6 @@
       "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/fixnum-1.1.1",
       "packageUri": "lib/",
       "languageVersion": "3.1"
-    },
-    {
-      "name": "fl_chart",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/fl_chart-0.70.2",
-      "packageUri": "lib/",
-      "languageVersion": "3.2"
     },
     {
       "name": "flutter",
@@ -420,12 +408,6 @@
       "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/image-4.8.0",
       "packageUri": "lib/",
       "languageVersion": "3.0"
-    },
-    {
-      "name": "intl",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/intl-0.20.3",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
     },
     {
       "name": "json_annotation",
@@ -834,54 +816,6 @@
       "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/supabase_flutter-2.16.0",
       "packageUri": "lib/",
       "languageVersion": "3.9"
-    },
-    {
-      "name": "syncfusion_flutter_core",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_flutter_core-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_flutter_pdf",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_flutter_pdf-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_flutter_pdfviewer",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_flutter_pdfviewer-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_flutter_signaturepad",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_flutter_signaturepad-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_pdfviewer_macos",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_pdfviewer_macos-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_pdfviewer_platform_interface",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_pdfviewer_platform_interface-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_pdfviewer_web",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_pdfviewer_web-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
-    },
-    {
-      "name": "syncfusion_pdfviewer_windows",
-      "rootUri": "file:///Users/dhani/.pub-cache/hosted/pub.dev/syncfusion_pdfviewer_windows-29.2.11",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
     },
     {
       "name": "synchronized",

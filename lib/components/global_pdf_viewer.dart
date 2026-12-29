@@ -1,16 +1,14 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:mboistats/components/webview_content.dart';
 import 'package:mboistats/services/bps_api_service.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:mboistats/theme.dart';
 import 'package:mboistats/services/logger_service.dart';
 import 'package:mboistats/utils/download_helper.dart';
 
-/// WebView/PDF.js presentation with the existing download UI and disk cache.
+/// WebView/PDF.js presentation that fetches PDF bytes directly from network (no disk cache).
 class GlobalPDFViewer extends StatefulWidget {
   final String pdfUrl;
   final String title;
@@ -59,13 +57,6 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
         bytes[3] == 0x46;
   }
 
-  Future<File> _getCacheFile([String? url]) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final target = url ?? _activeUrl;
-    final hashName = 'pdf_cache_${target.hashCode}.pdf';
-    return File('${dir.path}/$hashName');
-  }
-
   Future<http.Response> _fetchPdfResponse(String url) {
     return _httpClient!.get(
       Uri.parse(url),
@@ -77,26 +68,9 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
     ).timeout(const Duration(seconds: 25));
   }
 
-  /// Memeriksa cache lokal atau mengunduh langsung bytes PDF dengan User-Agent BPS
+  /// Mengunduh langsung bytes PDF dari jaringan tanpa penyimpanan cache lokal
   Future<void> _loadPdf() async {
     try {
-      final file = await _getCacheFile(_activeUrl);
-
-      if (await file.exists() && (await file.length()) > 0) {
-        final bytes = await file.readAsBytes();
-        if (_isValidPdfBytes(bytes)) {
-          if (mounted) {
-            setState(() {
-              _pdfBytes = bytes;
-              _isLoading = false;
-            });
-          }
-          return;
-        } else {
-          await file.delete();
-        }
-      }
-
       _httpClient?.close();
       _httpClient = http.Client();
 
@@ -105,7 +79,7 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
         response = await _fetchPdfResponse(_activeUrl);
       }
 
-      // Jika URL lama dari Supabase atau cache sementara kedaluwarsa (HTTP 400), resolve ulang langsung dari WebAPI BPS
+      // Jika URL awal kedaluwarsa (HTTP 400 token ?f=), resolve ulang langsung dari WebAPI BPS
       if (response == null ||
           response.statusCode != 200 ||
           !_isValidPdfBytes(response.bodyBytes)) {
@@ -130,8 +104,6 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
           response.statusCode == 200 &&
           _isValidPdfBytes(response.bodyBytes)) {
         final validBytes = response.bodyBytes;
-        final targetFile = await _getCacheFile(_activeUrl);
-        await targetFile.writeAsBytes(validBytes);
         if (mounted) {
           setState(() {
             _pdfBytes = validBytes;

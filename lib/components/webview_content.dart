@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter_plus/webview_flutter_plus.dart';
 
 /// Embedded viewers adapted from test-upstream-baseline (74f7ea7).
-/// The surrounding app, downloads and PDF disk cache remain from dev-v2-native.
+/// Loads PDF.js and images directly over HTTP/WebView without persistent cache.
 class WebViewContent extends StatefulWidget {
   final Uint8List? pdfBytes;
   final String? imageUrl;

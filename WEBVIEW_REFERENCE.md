@@ -1,47 +1,45 @@
-# Versi acuan WebView
+# Versi acuan WebView (Baseline Sistem Eksisting)
 
 Branch `dev-v2-webview` menggunakan aplikasi `dev-v2-native` pada commit
-`db279236ff1c6147651b821453b2f15e7307dc14` sebagai dasar. Pendekatan viewer
-diadaptasi dari `test-upstream-baseline` pada commit
-`74f7ea739c179b67f64ca7fe04bd0bfc2d7f3b26`.
+`db279236ff1c6147651b821453b2f15e7307dc14` sebagai kerangka aplikasi sekitar,
+dengan mekanisme penyajian konten statistik berbasis WebView yang diselaraskan
+ke acuan sistem eksisting (`test-upstream-baseline` / `1b54223`) dan laporan
+skripsi (Bab 2 dan Bab 4).
 
 ## Ruang lingkup
 
-- BRS dan publikasi: viewer global serta pembuka PDF lama diarahkan ke
-  WebView/PDF.js. UI unduhan, metadata aktivitas, dan cache berkas PDF tetap
-  menggunakan kode dasar aplikasi terbaru.
-- Infografis: viewer utama dan pembuka dari daftar lama memakai citra HTML
-  dalam WebView dengan zoom/pan browser. Thumbnail kartu tetap widget gambar.
-- Grafik dan tabel: 31 halaman sektoral diarahkan ke WebView. Sebanyak 30
-  aset HTML disalin dari branch pengujian; Deteksi Dini Inflasi memakai URL
-  layanan yang sama dengan branch pengujian. Grafik dan tabel dapat tampil
-  bersama pada satu halaman.
-- Login, profil, personalisasi, rekomendasi, pencarian, daftar konten, tema,
-  dan layanan aplikasi tetap berasal dari `dev-v2-native`.
+- BRS dan publikasi: viewer global serta pembuka PDF diarahkan ke
+  WebView/PDF.js (`3.11.174`) via server loopback `127.0.0.1` tanpa disk cache
+  lokal (`pdf_cache_*.pdf` telah dihapus). Setiap pembukaan dokumen mengunduh
+  bytes PDF langsung dari jaringan, dengan resolusi ulang tautan `?f=` melalui
+  WebAPI BPS saat token kedaluwarsa.
+- Infografis: viewer utama memakai citra HTML dalam WebView (`<img>` dengan
+  zoom/pan browser) tanpa penyimpanan disk cache persisten.
+- Grafik dan tabel: 31 halaman sektoral diarahkan ke WebView. Sebanyak 30 aset
+  HTML mengambil data langsung secara sinkron ke `https://webapi.bps.go.id`
+  memakai `assets/web/bps_th_loader.js` (tanpa cache JSON lokal) serta
+  merender grafik `ApexCharts` dari CDN dan tabel HTML; Deteksi Dini Inflasi
+  memuat URL layanan web BPS secara langsung.
+- Login, profil, personalisasi, rekomendasi, pencarian, daftar konten, dan tema
+  tetap dipertahankan dari `dev-v2-native` sesuai penjelasan Subbab 4.1.1.
+- Daftar konten (`fetchLiveContentList`) dan resolusi tautan media
+  (`resolveFreshMediaUrls`) pada `BpsApiService` menembak langsung ke WebAPI
+  BPS tanpa cache in-memory maupun disk cache.
+- Berkas dan dependensi viewer Native v2 (`bps_native_data_page.dart`,
+  `perekonomian_lpe_native.dart`, `syncfusion_flutter_pdfviewer`, `fl_chart`)
+  telah dihapus dari branch ini.
 
-## Perbedaan dari percobaan upstream
+## Adaptasi minimum WebAPI BPS
 
-Viewer PDF memakai PDF.js 3.11.174, server loopback, dan kanvas HTML seperti
-pendekatan sebelumnya. Navigasi sekarang menjangkau seluruh halaman melalui
-tombol sebelumnya/berikutnya dan input nomor halaman. Satu halaman dirender
-pada satu kanvas dengan skala 1,5; batas 15 halaman dihapus. Karena strategi
-rendering, cache, dan aplikasi dasarnya berbeda, angka pengujian lama tidak
-merepresentasikan branch ini.
-
-PDF.js dan worker masih dimuat melalui CDN. HTML sektoral masih menggunakan
-CDN/API BPS dari sumber pengujian. Cabang ini memerlukan jaringan dan belum
-menjamin penyajian seluruh format secara offline. Cache PDF mengikuti kode
-dasar; infografis memakai cache browser. Kode komponen native yang tidak
-dirutekan tetap disimpan sebagai bagian dari kode dasar.
+Server WebAPI BPS saat ini menolak rentang `/th/1:` (HTTP 400, batas maksimal
+3 tahun per panggilan) dan memberlakukan masa berlaku token `?f=` pada URL
+media. Oleh karena itu, `assets/web/bps_th_loader.js` melakukan chunking
+permintaan $\le 3$ tahun langsung ke `webapi.bps.go.id` dengan rekonstruksi
+urutan matriks `datacontent` asli (`vervar -> turvar -> tahun -> turtahun`),
+sementara `GlobalPDFViewer` dan `GlobalImageViewer` tetap menyediakan fallback
+resolusi URL segar tanpa cache agar demo langsung dapat berjalan.
 
 ## Instrumentasi dan validasi
-
-Log `[WEBVIEW-REFERENCE]` mencatat callback halaman dan kesiapan konten.
-Untuk PDF, stopwatch viewer dimulai sesudah berkas disiapkan oleh loader
-global, sehingga tidak mencakup unduhan/cache lookup maupun navigasi awal.
-Sinyal PDF berasal dari penyelesaian render promise; citra berasal dari
-`onload`; halaman sektoral memakai `onPageFinished`. Sinyal ini belum
-dikalibrasi terhadap presentasi piksel dan bukan hasil benchmark penelitian.
 
 Jalankan dari checkout branch ini:
 
@@ -50,19 +48,4 @@ flutter pub get
 flutter analyze
 flutter test
 node tool/test_webview_pdf.cjs
-flutter build apk --profile
 ```
-
-Pemeriksaan perangkat yang masih diperlukan: buka PDF dari BRS, publikasi,
-pencarian, favorit dan rekomendasi; navigasikan publikasi sampai halaman
-terakhir; uji zoom/pan infografis; periksa nilai grafik dan tabel pada setiap
-sektor; periksa kegagalan jaringan, tombol kembali dan unduhan. Simpan commit,
-checksum APK, dataset, versi WebView, kondisi cache/jaringan dan log untuk
-pengamatan pendahuluan baru. Belum ada hasil pengukuran A06/A52s untuk branch ini.
-
-Validasi integrasi pada 26 Oktober 2026: `flutter test` lulus (dua pengujian
-URL viewer dan satu placeholder bawaan), pengujian JavaScript navigasi PDF
-lulus, dan APK profile berhasil dibangun. Analisis statis tidak menemukan
-error, tetapi tetap melaporkan 230 warning/info pada proyek; status lint
-keseluruhan belum bersih. Pemeriksaan rute memastikan 31 halaman sektoral
-memakai WebView dan 30 aset HTML cocok dengan commit sumber.
