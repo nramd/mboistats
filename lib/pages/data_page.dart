@@ -45,7 +45,10 @@ class _DataPageState extends State<DataPage> {
       'icon': 'assets_v2/icons/tenaga_kerja.png',
       'route': '/ketenagakerjaan'
     },
-    {'title': 'IPM', 'icon': 'assets_v2/icons/IPM.png', 'route': '/ipm'},
+    {
+      'title': 'IPM', 
+      'icon': 'assets_v2/icons/IPM.png', 
+      'route': '/ipm'},
     {
       'title': 'Perekonomian',
       'icon': 'assets_v2/icons/perekonomian.png',
@@ -189,7 +192,6 @@ class _DataPageState extends State<DataPage> {
     required String bpsModel,
     required String supabaseFilter,
   }) async {
-    // 1. Prioritaskan BPS WebAPI live agar cover_url & content_url selalu memakai token terbaru (HTTP 200)
     try {
       final liveList = await BpsApiService.fetchLiveContentList(
         model: bpsModel,
@@ -201,7 +203,6 @@ class _DataPageState extends State<DataPage> {
       }
     } catch (_) {}
 
-    // 2. Fallback ke Supabase contents jika BPS API offline/timeout
     try {
       final response = await Supabase.instance.client
           .from('contents')

@@ -68,7 +68,6 @@ class _GlobalPDFViewerState extends State<GlobalPDFViewer> {
     ).timeout(const Duration(seconds: 25));
   }
 
-  /// Mengunduh langsung bytes PDF dari jaringan tanpa penyimpanan cache lokal
   Future<void> _loadPdf() async {
     try {
       _httpClient?.close();
